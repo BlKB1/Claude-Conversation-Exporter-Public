@@ -1,0 +1,30 @@
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const assert = require("node:assert/strict");
+const JSZip = require("../lib/jszip.min.js");
+const png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/F2sAAAAASUVORK5CYII=";
+const pngBlob = new Blob([Uint8Array.from(atob(png), c=>c.charCodeAt(0))],{type:"image/png"});
+class FakeImage { constructor(){this.naturalWidth=1;this.naturalHeight=1;this.onload=null;this.onerror=null;} set src(v){this._src=v;queueMicrotask(()=>this.onload?.());} get src(){return this._src;} }
+const sandbox={console,JSZip,Blob,URL,TextEncoder,Uint8Array,Array,Object,String,Set,Math,RegExp,setTimeout,clearTimeout,queueMicrotask,atob,btoa,Image:FakeImage,document:{createElement(tag){if(tag!=="canvas")throw Error(tag);return{width:0,height:0,getContext(){return{fillRect(){},drawImage(){}}},toDataURL(){return `data:image/png;base64,${png}`}}}},fetch:async(url)=>{assert.equal(url,"https://claude.ai/fallback-image.png");return{ok:true,blob:async()=>pngBlob};}};
+sandbox.window=sandbox;sandbox.globalThis=sandbox;
+vm.runInNewContext(fs.readFileSync(path.join(__dirname,"..","exporters.js"),"utf8"),sandbox,{filename:"exporters.js"});
+(async()=>{
+  const transcript={title:"Fallback test",model:"Claude",exportScope:"one",originalMessageCount:1,selectedMessageNumber:1,selectedMessageRole:"assistant",messages:[{role:"assistant",blocks:[{kind:"image_gallery",title:"Gallery fallback",items:[{name:"Broken captured URI",caption:"Fallback",mimeType:"image/tiff",dataUrl:"data:image/tiff;base64,AA==",url:"https://claude.ai/fallback-image.png"}]}]}]};
+  const blob=await sandbox.ClaudeExportRenderers.renderDocx(transcript,{includeImages:true,includeThinking:false,includeTools:false,includeAttachments:false});
+  const zip=await JSZip.loadAsync(await blob.arrayBuffer());
+  const media=Object.keys(zip.files).filter(n=>n.startsWith("word/media/")&&!zip.files[n].dir);
+  const xml=await zip.file("word/document.xml").async("string");
+  assert.equal(media.length,1,"fallback URL should be embedded as one media part");
+  assert.match(xml,/Claude image gallery/);
+  assert.equal(blob.claudeImageStats.fetchedImages,1);
+  assert.equal(blob.claudeImageStats.embeddedImages,1);
+  assert.equal(blob.claudeImageStats.failedImages,0);
+  assert.equal(blob.claudeImageStats.galleryItems,1);
+  assert.match(xml,/<w:tblW w:w="9360" w:type="dxa"\/>/,"gallery table width must be explicit");
+  assert.match(xml,/<w:cantSplit\/>/,"gallery rows must not be split across pages");
+  assert.ok(blob.claudeImageStats.failureReasons.some(x=>x.reason==="unsupported-or-unreadable-image-data"));
+  assert.ok(blob.claudeImageStats.failureReasons.every(x=>!Object.prototype.hasOwnProperty.call(x,"name")),"audit failure diagnostics must not disclose source filenames");
+  console.log(JSON.stringify({test:"DOCX gallery fallback and explicit table geometry",status:"PASS",mediaFiles:media.length,stats:blob.claudeImageStats}));
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,11 @@
+const fs=require('node:fs');const vm=require('node:vm');const path=require('node:path');
+const root=path.join(__dirname,'..');
+const s={URL,Blob,TextEncoder,Uint8Array,atob,btoa,console,setTimeout,clearTimeout};s.window=s;s.globalThis=s;
+vm.runInNewContext(fs.readFileSync(path.join(root,'exporters.js'),'utf8'),s,{filename:'exporters.js'});
+const b64=fs.readFileSync('/mnt/data/work_claude_v011/print-gallery-fixture.png').toString('base64');
+const items=Array.from({length:4},(_,i)=>({name:`Fixture ${i+1}`,caption:`Image ${i+1} — original format check`,mimeType:'image/png',dataUrl:`data:image/png;base64,${b64}`,width:1200,height:900}));
+const filler=Array.from({length:38},(_,i)=>`<p>Pre-gallery content line ${i+1}. This intentionally fills the first page so the gallery must paginate instead of being treated as one indivisible oversized block.</p>`).join('\n');
+const transcript={title:'PDF gallery pagination fixture',model:'Claude',exportScope:'one',originalMessageCount:1,selectedMessageNumber:1,selectedMessageRole:'assistant',messages:[{role:'assistant',blocks:[{kind:'text',text:filler.replace(/<[^>]+>/g,'')},{kind:'image_gallery',title:'Four image gallery',items}]}]};
+const html=s.ClaudeExportRenderers.renderHtml(transcript,{includeImages:true,includeThinking:false,includeTools:false,includeAttachments:false});
+fs.writeFileSync('/mnt/data/work_claude_v011/pdf-gallery-v013-fixture.html',html);
+console.log('HTML generated with', (html.match(/<figure class="export-image">/g)||[]).length,'images');

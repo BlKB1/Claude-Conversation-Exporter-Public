@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Nested MCP sandbox frame fixture</title>
+  <style>
+    body { font: 14px/1.45 system-ui, sans-serif; margin: 24px; }
+    iframe { display: block; width: 680px; height: 420px; border: 1px solid #888; margin: 12px 0; }
+  </style>
+</head>
+<body>
+  <h1>Nested MCP sandbox frame fixture</h1>
+  <p>Structure: top page → outer widget-frame stand-in → sandboxed about:blank visual frame.</p>
+  <iframe id="outer-widget" title="Outer widget frame"></iframe>
+  <script>
+    (() => {
+      const outer = document.getElementById("outer-widget");
+      outer.src = "about:blank";
+      outer.addEventListener("load", () => {
+        const outerDoc = outer.contentDocument;
+        outerDoc.body.innerHTML = "<h2>Outer widget frame</h2><p>Nested blank sandbox frame follows.</p>";
+        const nested = outerDoc.createElement("iframe");
+        nested.title = "Nested visual frame";
+        nested.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+        nested.src = "about:blank";
+        nested.width = "640";
+        nested.height = "320";
+        outerDoc.body.appendChild(nested);
+        nested.addEventListener("load", () => {
+          const doc = nested.contentDocument;
+          const heading = doc.createElement("h3");
+          heading.textContent = "Nested gallery content";
+          doc.body.appendChild(heading);
+          const image = doc.createElement("img");
+          image.alt = "one-pixel fixture";
+          image.src = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/6N8AAAAASUVORK5CYII=";
+          doc.body.appendChild(image);
+          const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
+          svg.setAttribute("width", "180");
+          svg.setAttribute("height", "100");
+          svg.setAttribute("viewBox", "0 0 180 100");
+          const rect = doc.createElementNS("http://www.w3.org/2000/svg", "rect");
+          rect.setAttribute("width", "180"); rect.setAttribute("height", "100"); rect.setAttribute("fill", "#dbeafe");
+          const path = doc.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", "M10 80 L50 20 L90 65 L130 15 L170 80");
+          path.setAttribute("fill", "none"); path.setAttribute("stroke", "#1d4ed8"); path.setAttribute("stroke-width", "5");
+          svg.append(rect, path); doc.body.appendChild(svg);
+          const canvas = doc.createElement("canvas");
+          canvas.id = "fixture-canvas"; canvas.width = 180; canvas.height = 100;
+          doc.body.appendChild(canvas);
+          const ctx = canvas.getContext("2d");
+          ctx.fillStyle = "#fef3c7"; ctx.fillRect(0, 0, 180, 100);
+          ctx.strokeStyle = "#92400e"; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(10, 80); ctx.lineTo(90, 15); ctx.lineTo(170, 80); ctx.stroke();
+        }, { once: true });
+      }, { once: true });
+    })();
+  </script>
+</body>
+</html>

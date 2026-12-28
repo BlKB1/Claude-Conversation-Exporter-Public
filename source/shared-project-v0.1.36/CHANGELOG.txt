@@ -1,0 +1,38 @@
+v0.1.36 (Chromium MV3)
+- Automatically scans the main visible conversation scroller when a `show_widget` assistant row is virtualized/unmounted from the DOM. Uses bounded steps and unique API-message text anchors; no guessed row association.
+- Restores the initial conversation scroller and window positions after the scan/capture, including when discovery fails.
+- Adds privacy-safe audit counters for scan attempt, scroll-root type, step count, elapsed time and row discovery method.
+- Preserves the v0.1.35 fail-closed unique widget/MCP frame association, nested about:blank direct capture, Artifact resolver, CSP, localization and export renderers.
+
+v0.1.35 (Chromium MV3)
+- Associates transferred MCP widget assets to the unique API show_widget assistant message when Claude has unmounted the corresponding DOM row.
+- Fallback requires exactly one show_widget message and exactly one trusted MCP-origin child-frame report with completed image transfers; ambiguous or opaque cases fail closed.
+- Adds privacy-safe audit counters for fallback attempt/application/reason.
+- Preserves the v0.1.34 nested about:blank direct-capture path, Artifact resolver, CSP fix, locale, and all export renderers.
+
+v0.1.34 (Chromium MV3)
+- Added same-origin parent-side inspection of the widget's sandboxed about:blank child iframe when its origin exactly matches the MCP document.
+- Reuses the existing acknowledged MCP asset-transfer path; no new permissions and no cross-origin access.
+- Added privacy-safe direct-access, nested visual-element and nested-asset counters to export audit.
+- Artifact resolver, CSP configuration, MathJax, popup logic and HTML/PDF/DOCX renderers remain unchanged.
+
+Claude Conversation Exporter — Changelog
+
+v0.1.33 (Chromium MV3)
+- Fix: resolve nested-frame senders using browser-reported sender.origin when available, including inherited about:blank frames; keep HTTPS host allowlist and fail closed for opaque/unapproved origins.
+- Fix: recognize MCP child frames from inherited location.origin, not hostname alone.
+- Add privacy-safe scan delivery counters (received/accepted/rejected, sender URL scheme, bounded rejection reason) in temporary session storage.
+- Add nestedFrameDiagnostics for discovered sandboxed blank frames, nested reports, visual elements and asset transfer/association.
+- Fix audit projection so frameAssetWait diagnostics are actually included in the exported audit.
+- Add synthetic nested-frame fixture and regression tests.
+- Preserve Artifact capture/link behavior and the popup CSP / external MathJax configuration from v0.1.31/v0.1.32.
+
+v0.1.32 (Chromium MV3)
+- Fix: wait for completed iframe/widget image asset transfers before capturing the gallery snapshot; bounded polling and stability window.
+- Add privacy-safe frameAssetWait diagnostics.
+- Fix: remove inline MathJax config script from popup; load configuration from local mathjax-config.js to comply with MV3 extension-page CSP.
+- Preserve v0.1.31 Artifact DOM/API extraction and the Firefox-confirmed Artifact link behavior.
+
+v0.1.31
+- Chromium MV3 build and browser API compatibility bridge.
+- Artifact card/action discovery and API Artifact tool link recovery.

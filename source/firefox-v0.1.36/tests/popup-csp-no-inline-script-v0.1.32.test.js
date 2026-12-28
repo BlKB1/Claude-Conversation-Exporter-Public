@@ -1,0 +1,17 @@
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const assert = require("node:assert/strict");
+const root = path.join(__dirname, "..");
+const html = fs.readFileSync(path.join(root, "popup.html"), "utf8");
+const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.json"), "utf8"));
+const configPath = path.join(root, "mathjax-config.js");
+assert.ok(fs.existsSync(configPath), "external MathJax configuration must be bundled");
+assert.match(html, /<script\s+src=["']mathjax-config\.js["']><\/script>/i, "popup must load the external MathJax config");
+assert.doesNotMatch(html, /<script(?:\s[^>]*)?>(?!\s*<\/script>)[\s\S]*?<\/script>/i, "popup must not contain inline script blocks under MV3 CSP");
+assert.match(html, /mathjax-config\.js[\s\S]*?lib\/mathjax\/tex-mml-svg\.js/, "MathJax config must load before the MathJax library");
+assert.match(manifest.content_security_policy.extension_pages, /script-src\s+'self'/, "extension-page CSP should stay restrictive");
+const config = fs.readFileSync(configPath, "utf8");
+assert.match(config, /globalThis\.MathJax\s*=/);
+assert.match(config, /typeset:\s*false/);
+console.log(JSON.stringify({ test: "MV3 popup CSP: MathJax config externalized; no inline scripts", status: "PASS" }));

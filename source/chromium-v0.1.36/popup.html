@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <style>html.locale-pending body{visibility:hidden!important}</style>
+  <script src="locale-preload.js"></script>
+  <title>Claude Conversation Exporter</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <img class="brand-icon" src="icons/icon-48.png" alt="" aria-hidden="true">
+      <div class="brand-copy">
+        <h1>Claude Exporter</h1>
+        <p data-i18n="subtitle">Локален експорт на разговори</p>
+      </div>
+      <span class="version" id="version">v0.1.36</span>
+    </header>
+
+    <p class="intro" data-i18n="intro">Експортирай текущия Claude разговор в самостоятелен HTML, PDF или Word документ. Запазват се формулите, изображенията, Artifact връзките и избраните допълнителни блокове.</p>
+
+    <div class="notice">
+      <span class="notice-mark" aria-hidden="true">i</span>
+      <div><strong data-i18n="noticeTitle">Преди експорта</strong><br><span data-i18n="noticeBody">Отвори желания разговор в Claude и зареди съобщенията, които искаш да включиш. Експортирането се извършва локално.</span></div>
+    </div>
+
+    <section id="status-card" class="state loading" role="status" aria-live="polite">
+      <span class="state-dot" aria-hidden="true"></span>
+      <div><strong id="status-title" data-i18n="statusConnectingTitle">Свързване с Claude…</strong><p id="status-text" data-i18n="statusConnectingBody">Извличам разговора през текущата ти сесия.</p></div>
+      <button id="reload" class="icon-button" type="button" title="Презареди разговора" aria-label="Презареди разговора" data-i18n-title="reloadTitle" data-i18n-aria-label="reloadTitle">↻</button>
+    </section>
+
+    <section id="conversation-info" class="conversation-info hidden" aria-live="polite">
+      <div id="conversation-title" class="conversation-title"></div>
+      <div id="conversation-meta" class="conversation-meta"></div>
+    </section>
+
+    <section class="step">
+      <div class="step-heading"><span class="number" aria-hidden="true">1</span><div><h2 data-i18n="scopeHeading">Обхват на експорта</h2><p data-i18n="scopeDescription">Избери дали да експортираш целия разговор или едно конкретно съобщение.</p></div></div>
+      <label class="section-label" for="scope" data-i18n="scopeLabel">Какво да се експортира</label>
+      <select id="scope" class="control" disabled>
+        <option value="all" data-i18n="scopeAll">Целият разговор</option>
+        <option value="one" data-i18n="scopeOne">Само едно съобщение (изисква изричен избор)</option>
+      </select>
+      <div id="message-picker-wrap" class="hidden picker-wrap">
+        <label class="section-label" for="message-picker" data-i18n="messagePickerLabel">Избери съобщение</label>
+        <select id="message-picker" class="control" disabled></select>
+        <button id="pick-on-page" class="secondary" type="button" disabled data-i18n="pickOnPage">Избери чрез щракване върху съобщението</button>
+        <p class="hint" data-i18n="pickHint">Отваря режим за избор в самия разговор на Claude. Натисни Esc за отказ.</p>
+      </div>
+    </section>
+
+    <section class="step">
+      <div class="step-heading"><span class="number" aria-hidden="true">2</span><div><h2 data-i18n="contentHeading">Допълнително съдържание</h2><p data-i18n="contentDescription">Отметни кои типове блокове да бъдат включени в експорта.</p></div></div>
+      <div class="options-list">
+        <label class="check-row"><input id="include-tools" type="checkbox" checked><span data-i18n="includeTools">Tool calls и резултати</span></label>
+        <label class="check-row"><input id="include-thinking" type="checkbox"><span data-i18n="includeThinking">Thinking блокове и налични summaries</span></label>
+        <label class="check-row"><input id="include-images" type="checkbox" checked><span data-i18n="includeImages">Изображения, генерирани файлове и диаграми</span></label>
+        <label class="check-row"><input id="include-attachments" type="checkbox" checked><span data-i18n="includeAttachments">Прикачени файлове и извлечен текст</span></label>
+        <label class="check-row audit-row"><input id="include-audit" type="checkbox" checked><span data-i18n="includeAudit">Създавай проверочен JSON отчет за всеки формат</span></label>
+      </div>
+    </section>
+
+    <section class="step export-section">
+      <div class="step-heading"><span class="number" aria-hidden="true">3</span><div><h2 data-i18n="exportHeading">Експортирай</h2><p data-i18n="exportDescription">Избери желания формат.</p></div></div>
+      <div class="format-grid">
+        <button id="export-html" class="format-button" type="button" disabled><span class="format-tag">HTML</span><span class="format-desc" data-i18n="htmlDescription">Самостоятелен уеб документ с оригиналните връзки</span></button>
+        <button id="export-pdf" class="format-button" type="button" disabled><span class="format-tag">PDF</span><span class="format-desc" data-i18n="pdfDescription">Печат / Save as PDF</span></button>
+        <button id="export-docx" class="format-button" type="button" disabled><span class="format-tag">WORD · DOCX</span><span class="format-desc" data-i18n="docxDescription">Редактируеми математически формули</span></button>
+      </div>
+    </section>
+
+    <div id="warnings" class="warnings hidden"></div>
+
+    <details class="tech">
+      <summary data-i18n="diagnosticsHeading">Техническа диагностика (само при проблем)</summary>
+      <p class="diagnostic-note" data-i18n="diagnosticNote">Логът съдържа версия, езикова среда, статуси, броячи и при наличност — проверочния отчет. Не записва текста на разговора, идентификатори, пълни URL адреси, имена или съдържание на файлове.</p>
+      <div class="diagnostic-actions">
+        <button id="copy-diagnostic" class="secondary" type="button" data-i18n="copyDiagnostic">Копирай лога</button>
+        <button id="download-diagnostic" class="secondary" type="button" data-i18n="downloadDiagnostic">Изтегли JSON</button>
+      </div>
+      <p id="diagnostic-feedback" class="diagnostic-feedback" aria-live="polite"></p>
+      <pre id="diagnostic-log">{
+  "schema": "claude-exporter-diagnostic@1",
+  "result": "WAITING_FOR_CAPTURE"
+}</pre>
+    </details>
+
+    <footer><span data-i18n="footerLocal">Локална обработка · Без телеметрия</span><span data-i18n="footerFormats">HTML · PDF · DOCX</span></footer>
+  </main>
+
+  <script src="mathjax-config.js"></script>
+  <script src="webextension-compat.js"></script>
+  <script src="build-meta.js"></script>
+  <script src="locale.js"></script>
+  <script src="lib/jszip.min.js"></script>
+  <script src="lib/mathjax/tex-mml-svg.js"></script>
+  <script src="lib/math-engine.js"></script>
+  <script src="exporters.js"></script>
+  <script src="audit.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
